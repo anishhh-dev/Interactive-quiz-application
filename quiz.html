@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Polished Quiz App with Comments</title>
+  <style>
+    /* Basic page styling */
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #f0f4f8;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+      margin: 0;
+      padding: 40px 20px;
+    }
+    /* Main quiz container */
+    .quiz-container {
+      background: white;
+      border-radius: 10px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+      max-width: 600px;
+      width: 100%;
+      padding: 30px 40px;
+      box-sizing: border-box;
+    }
+    h1 {
+      margin: 0 0 20px;
+      text-align: center;
+      color: #333;
+    }
+    /* Progress bar container */
+    #progress {
+      height: 10px;
+      background: #ddd;
+      border-radius: 5px;
+      margin-bottom: 25px;
+      overflow: hidden;
+    }
+    /* Progress bar fill */
+    #progress-bar {
+      height: 100%;
+      background: #4caf50;
+      width: 0%;
+      transition: width 0.4s ease;
+    }
+    /* Question text */
+    #question {
+      font-size: 1.3rem;
+      margin-bottom: 25px;
+      color: #222;
+      min-height: 60px; /* Reserve space so UI doesn't jump */
+    }
+    /* Container for answer buttons */
+    .answers {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+    /* Style for each answer button */
+    .answers button {
+      padding: 14px 20px;
+      font-size: 1rem;
+      border-radius: 6px;
+      border: 2px solid #4caf50;
+      background-color: white;
+      color: #4caf50;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      box-shadow: inset 0 0 0 0 #4caf50;
+    }
+    /* Hover effect on buttons (if not disabled) */
+    .answers button:hover:not(:disabled) {
+      background-color: #4caf50;
+      color: white;
+      box-shadow: inset 200px 0 0 0 #4caf50;
+    }
+    /* Disabled buttons style */
+    .answers button:disabled {
+      cursor: default;
+      opacity: 0.6;
+    }
+    /* Correct answer styling */
+    .answers button.correct {
+      background-color: #4caf50;
+      color: white;
+      border-color: #388e3c;
+      box-shadow: none;
+    }
+    /* Wrong answer styling */
+    .answers button.wrong {
+      background-color: #f44336;
+      color: white;
+      border-color: #c62828;
+      box-shadow: none;
+    }
+    /* Feedback text styling */
+    .feedback {
+      margin-top: 20px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      min-height: 30px;
+      text-align: center;
+    }
+    /* Feedback for correct answers */
+    .feedback.correct {
+      color: #388e3c;
+    }
+    /* Feedback for wrong answers */
+    .feedback.wrong {
+      color: #c62828;
+    }
+    /* Next and Restart buttons */
+    .next-btn, .restart-btn {
+      margin: 30px auto 0;
+      display: block;
+      background-color: #4caf50;
+      color: white;
+      border: none;
+      padding: 12px 30px;
+      font-size: 1.1rem;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+      font-weight: 600;
+    }
+    /* Hover effect on next/restart buttons */
+    .next-btn:hover, .restart-btn:hover {
+      background-color: #388e3c;
+    }
+    /* Final score display */
+    .score-container {
+      text-align: center;
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: #222;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="quiz-container">
+    <h1>Quiz Application</h1>
+
+    <!-- Progress bar -->
+    <div id="progress">
+      <div id="progress-bar"></div>
+    </div>
+
+    <!-- Question text -->
+    <div id="question">Question text</div>
+
+    <!-- Container for answer buttons -->
+    <div class="answers"></div>
+
+    <!-- Feedback after answer selection -->
+    <div class="feedback"></div>
+
+    <!-- Button to load next question -->
+    <button class="next-btn" style="display:none;">Next Question</button>
+
+    <!-- Button to restart quiz -->
+    <button class="restart-btn" style="display:none;">Restart Quiz</button>
+    
+    <!-- Display final score -->
+    <div class="score-container" style="display:none;"></div>
+  </div>
+
+  <script>
+    // Array containing quiz questions, possible answers, and the index of the correct answer
+    const quizData = [
+      {
+        question: "What is the capital of France?",
+        answers: ["Berlin", "Madrid", "Paris", "Lisbon"],
+        correct: 2
+      },
+      {
+        question: "Which planet is known as the Red Planet?",
+        answers: ["Earth", "Mars", "Jupiter", "Saturn"],
+        correct: 1
+      },
+      {
+        question: "Who wrote 'Hamlet'?",
+        answers: ["Charles Dickens", "William Shakespeare", "Mark Twain", "Leo Tolstoy"],
+        correct: 1
+      },
+      {
+        question: "What is 5 + 7?",
+        answers: ["10", "12", "13", "14"],
+        correct: 1
+      },
+      {
+        question: "Which language runs in a web browser?",
+        answers: ["Java", "C", "Python", "JavaScript"],
+        correct: 3
+      }
+    ];
+
+    // Reference to DOM elements for easier access
+    const questionEl = document.getElementById("question");
+    const answersEl = document.querySelector(".answers");
+    const feedbackEl = document.querySelector(".feedback");
+    const nextBtn = document.querySelector(".next-btn");
+    const restartBtn = document.querySelector(".restart-btn");
+    const scoreContainer = document.querySelector(".score-container");
+    const progressBar = document.getElementById("progress-bar");
+
+    // Track current question index and user score
+    let currentQuestionIndex = 0;
+    let score = 0;
+
+    // Flag to prevent multiple answers per question
+    let answered = false;
+
+    // Function to load a question and display answers dynamically
+    function loadQuestion() {
+      answered = false; // Reset answered flag
+      nextBtn.style.display = "none"; // Hide next button until answered
+      feedbackEl.textContent = "";    // Clear feedback text
+      feedbackEl.className = "feedback"; // Reset feedback styling
+
+      const currentQuestion = quizData[currentQuestionIndex]; // Get current question
+
+      questionEl.textContent = currentQuestion.question; // Show question text
+      answersEl.innerHTML = ""; // Clear previous answers
+
+      // Create answer buttons dynamically
+      currentQuestion.answers.forEach((answer, idx) => {
+        const button = document.createElement("button");
+        button.textContent = answer;
+        button.dataset.index = idx; // Store answer index
+        button.addEventListener("click", selectAnswer); // Attach click listener
+        answersEl.appendChild(button);
+      });
+
+      updateProgressBar(); // Update the progress bar based on current question
+    }
+
+    // Function triggered when an answer button is clicked
+    function selectAnswer(e) {
+      if (answered) return; // Prevent multiple clicks on answers
+
+      answered = true; // Mark as answered
+      const selectedBtn = e.target;
+      const selectedIndex = Number(selectedBtn.dataset.index);
+      const correctIndex = quizData[currentQuestionIndex].correct;
+
+      // Disable all answer buttons after selection
+      Array.from(answersEl.children).forEach(btn => btn.disabled = true);
+
+      if (selectedIndex === correctIndex) {
+        // Correct answer chosen
+        selectedBtn.classList.add("correct");
+        feedbackEl.textContent = "Correct!";
+        feedbackEl.classList.add("correct");
+        score++; // Increase score
+      } else {
+        // Wrong answer chosen
+        selectedBtn.classList.add("wrong");
+        // Highlight the correct answer button
+        Array.from(answersEl.children).forEach(btn => {
+          if (Number(btn.dataset.index) === correctIndex) {
+            btn.classList.add("correct");
+          }
+        });
+        feedbackEl.textContent = `Wrong! The correct answer was "${quizData[currentQuestionIndex].answers[correctIndex]}".`;
+        feedbackEl.classList.add("wrong");
+      }
+
+      // Show the "Next Question" button after answering
+      nextBtn.style.display = "block";
+    }
+
+    // Handler for "Next Question" button click
+    nextBtn.addEventListener("click", () => {
+      currentQuestionIndex++; // Move to next question
+
+      if (currentQuestionIndex < quizData.length) {
+        // Load next question if available
+        loadQuestion();
+      } else {
+        // Otherwise, show final score
+        showScore();
+      }
+    });
+
+    // Handler for "Restart Quiz" button click
+    restartBtn.addEventListener("click", () => {
+      currentQuestionIndex = 0; // Reset question index
+      score = 0;               // Reset score
+      scoreContainer.style.display = "none"; // Hide score display
+      restartBtn.style.display = "none";     // Hide restart button
+
+      // Show quiz elements again
+      answersEl.style.display = "flex";
+      questionEl.style.display = "block";
+      feedbackEl.textContent = "";
+
+      progressBar.style.width = "0%"; // Reset progress bar
+      loadQuestion(); // Load the first question again
+    });
+
+    // Show final score and UI changes when quiz ends
+    function showScore() {
+      questionEl.style.display = "none"; // Hide question text
+      answersEl.style.display = "none";  // Hide answer buttons
+      feedbackEl.textContent = "";       // Clear feedback
+      nextBtn.style.display = "none";    // Hide next button
+
+      // Display final score container with result
+      scoreContainer.style.display = "block";
+      scoreContainer.textContent = `Quiz Completed! Your score: ${score} / ${quizData.length}`;
+
+      restartBtn.style.display = "block"; // Show restart button
+
+      // Fill progress bar completely
+      progressBar.style.width = "100%";
+    }
+
+    // Update the progress bar width based on current question
+    function updateProgressBar() {
+      const progressPercent = (currentQuestionIndex / quizData.length) * 100;
+      progressBar.style.width = `${progressPercent}%`;
+    }
+
+    // Initialize the quiz when the page loads
+    loadQuestion();
+  </script>
+</body>
+</html>
+
